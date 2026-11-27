@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Campus - Sistem Informasi Jadwal Kuliah Pintar</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        campus: {
+                            900: '#0F172A',
+                            800: '#1E293B',
+                            primary: '#1E3A8A', // Deep Academic Blue
+                            indigo: '#3730A3',
+                            accent: '#3B82F6',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'slide-in': 'slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        slideIn: {
+                            '0%': { transform: 'translateX(120%)', opacity: '0' },
+                            '100%': { transform: 'translateX(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for clean UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (Real-Time Alert Simulation) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3.5 gap-3">
+                
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-900 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-indigo-900/20">
+                        <i class="fa-solid fa-graduation-cap text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-lg tracking-tight text-slate-900">Smart<span class="text-indigo-700">Campus</span></span>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-ping"></span>LIVE SYNC
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium">Sistem Informasi Jadwal Kuliah Pintar</p>
+                    </div>
+                </div>
+
+                <!-- Center / Right Controls: Role Switcher & Presentation Slide 8 Button -->
+                <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                    
+                    <!-- Slide 8 Answer Trigger -->
+                    <button onclick="toggleSlide8Modal(true)" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-all cursor-pointer">
+                        <i class="fa-solid fa-person-chalkboard"></i>
+                        <span class="hidden md:inline">Jawaban Slide 8</span>
+                        <span class="md:hidden">Slide 8</span>
+                    </button>
+
+                    <!-- Interactive Role Switcher -->
+                    <div class="bg-slate-100 p-1 rounded-xl border border-slate-200/80 flex items-center shadow-inner" role="group" aria-label="Pilih Peran Pengguna">
+                        <button id="btn-role-mahasiswa" onclick="switchRole('mahasiswa')" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-indigo-800 shadow-sm cursor-pointer">
+                            <i class="fa-solid fa-user-graduate"></i>
+                            <span>Mahasiswa</span>
+                        </button>
+                        <button id="btn-role-dosen" onclick="switchRole('dosen')" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer">
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                            <span>Dosen / Admin</span>
+                        </button>
+                    </div>
+
+                    <!-- Notification Bell Badge -->
+                    <button onclick="scrollToNotifications()" class="relative p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-indigo-700 hover:border-indigo-200 transition-all shadow-sm cursor-pointer" title="Lihat Pusat Notifikasi">
+                        <i class="fa-regular fa-bell text-base"></i>
+                        <span id="nav-notif-badge" class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center shadow-sm">2</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Role Context Banner -->
+    <div id="role-banner" class="bg-gradient-to-r from-blue-950 via-indigo-900 to-blue-900 text-white border-b border-indigo-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+                <div id="role-banner-icon" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                    <i class="fa-solid fa-user-graduate text-amber-300"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="role-banner-badge" class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30">Mode Mahasiswa</span>
+                        <h1 id="role-banner-title" class="text-sm sm:text-base font-bold">Halo, Andi Pratama (NIM: 2401082014 — Sistem Informasi)</h1>
+                    </div>
+                    <p id="role-banner-desc" class="text-xs sm:text-sm text-blue-200 mt-0.5">Pantau jadwal kuliah real-time dan terima peringatan otomatis setiap ada perubahan jam atau ruangan.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-blue-200 bg-white/10 px-3 py-2 rounded-xl self-start sm:self-center shrink-0">
+                <i class="fa-regular fa-calendar-check text-emerald-300"></i>
+                <span id="current-date-display">Semester Ganjil 2026/2027</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- KPI / Quick Status Summary Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-book-open text-lg"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Total Mata Kuliah</p>
+                    <p id="stat-total" class="text-xl sm:text-2xl font-extrabold text-slate-900">6</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-circle-check text-lg"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Terjadwal Normal</p>
+                    <p id="stat-normal" class="text-xl sm:text-2xl font-extrabold text-emerald-600">4</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Diubah / Pindah</p>
+                    <p id="stat-changed" class="text-xl sm:text-2xl font-extrabold text-amber-600">2</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-ban text-lg"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Dibatalkan / Pengganti</p>
+                    <p id="stat-cancelled" class="text-xl sm:text-2xl font-extrabold text-rose-600">0</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Primary 2-Column Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT COLUMN (7/12): Schedule Dashboard -->
+            <div class="lg:col-span-7 space-y-5">
+                
+                <!-- Filter & Search Toolbar -->
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-calendar-days text-indigo-700"></i>
+                                <span>Jadwal Perkuliahan Aktif</span>
+                            </h2>
+                            <p class="text-xs text-slate-500">Status diperbarui otomatis secara real-time dari sistem akademik.</p>
+                        </div>
+                        
+                        <!-- Quick Test Simulation Button -->
+                        <button onclick="triggerQuickDemoUpdate()" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition-all cursor-pointer shrink-0">
+                            <i class="fa-solid fa-bolt text-amber-500"></i>
+                            <span>Simulasi Perubahan Mendadak</span>
+                        </button>
+                    </div>
+
+                    <!-- Search Input & Day Filter Pills -->
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <div class="relative flex-grow">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="search-input" oninput="renderSchedules()" placeholder="Cari mata kuliah, dosen, atau ruangan..." class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                        <select id="status-filter" onchange="renderSchedules()" class="px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-700 cursor-pointer">
+                            <option value="ALL">Semua Status</option>
+                            <option value="TERJADWAL">🟢 Terjadwal</option>
+                            <option value="DIUBAH">🟠 Diubah / Pindah</option>
+                            <option value="DIBATALKAN">🔴 Dibatalkan / Pengganti</option>
+                        </select>
+                    </div>
+
+                    <!-- Day Filter Tabs -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="day-tabs">
+                        <button onclick="setDayFilter('Semua')" data-day="Semua" class="day-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-700 text-white shadow-sm transition-all cursor-pointer shrink-0">Semua Hari</button>
+                        <button onclick="setDayFilter('Hari Ini (Senin)')" data-day="Hari Ini (Senin)" class="day-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer shrink-0">Hari Ini (Senin)</button>
+                        <button onclick="setDayFilter('Selasa')" data-day="Selasa" class="day-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer shrink-0">Selasa</button>
+                        <button onclick="setDayFilter('Rabu')" data-day="Rabu" class="day-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer shrink-0">Rabu</button>
+                        <button onclick="setDayFilter('Kamis')" data-day="Kamis" class="day-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer shrink-0">Kamis</button>
+                    </div>
+                </div>
+
+                <!-- Schedule List Container -->
+                <div id="schedule-list" class="space-y-3.5">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN (5/12): Role-Specific Panel & Notification Center -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- DYNAMIC ROLE PANEL: MAHASISWA (Reminder Preferences) -->
+                <div id="panel-mahasiswa" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+                                <i class="fa-solid fa-sliders"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Preferensi Pengingat Pintar</h3>
+                                <p class="text-xs text-slate-500">Pilih saluran notifikasi perubahan jadwal instan</p>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>
+                    </div>
+
+                    <div class="space-y-3 mt-4">
+                        <!-- Channel 1: WhatsApp -->
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 hover:border-indigo-200 bg-slate-50/50 cursor-pointer transition-all">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                    <i class="fa-brands fa-whatsapp text-base"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">WhatsApp Gateway Kampus</p>
+                                    <p class="text-xs text-slate-500">+62 812-3456-7890 (Instan &lt; 5 detik)</p>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="pref-wa" checked onchange="savePreferences()" class="w-4 h-4 accent-indigo-700 rounded cursor-pointer">
+                        </label>
+
+                        <!-- Channel 2: Push Notification -->
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 hover:border-indigo-200 bg-slate-50/50 cursor-pointer transition-all">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                                    <i class="fa-solid fa-bell text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">Browser & Mobile Push Alert</p>
+                                    <p class="text-xs text-slate-500">Pop-up langsung di layar perangkat</p>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="pref-push" checked onchange="savePreferences()" class="w-4 h-4 accent-indigo-700 rounded cursor-pointer">
+                        </label>
+
+                        <!-- Channel 3: Email Akademik -->
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 hover:border-indigo-200 bg-slate-50/50 cursor-pointer transition-all">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                                    <i class="fa-regular fa-envelope text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">Email Mahasiswa (.ac.id)</p>
+                                    <p class="text-xs text-slate-500">andi.pratama@student.smartcampus.ac.id</p>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="pref-email" onchange="savePreferences()" class="w-4 h-4 accent-indigo-700 rounded cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- DYNAMIC ROLE PANEL: DOSEN / ADMIN AKADEMIK (Interactive Update Form) -->
+                <div id="panel-dosen" class="hidden bg-white p-5 rounded-2xl border-2 border-indigo-200 shadow-md relative overflow-hidden">
+                    <div class="absolute top-0 right-0 px-3 py-1 bg-indigo-700 text-white text-[10px] font-bold uppercase tracking-wider rounded-bl-xl">
+                        Panel Kontrol Dosen / Admin
+                    </div>
+
+                    <div class="flex items-center gap-2.5 mb-4 mt-1">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-700 text-white flex items-center justify-center shadow-sm">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Perbarui Jadwal & Kirim Broadcast</h3>
+                            <p class="text-xs text-slate-500">Perubahan otomatis menyiarkan notifikasi ke seluruh mahasiswa kelas</p>
+                        </div>
+                    </div>
+
+                    <form id="admin-update-form" onsubmit="handleScheduleUpdate(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Mata Kuliah</label>
+                            <select id="edit-course-id" onchange="populateEditForm()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 font-medium text-slate-800">
+                                <!-- Options populated dynamically -->
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Status Perkuliahan</label>
+                                <select id="edit-status" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 font-semibold text-slate-800">
+                                    <option value="DIUBAH">🟠 Diubah / Pindah Ruangan</option>
+                                    <option value="DIBATALKAN">🔴 Dibatalkan / Kelas Pengganti</option>
+                                    <option value="TERJADWAL">🟢 Terjadwal (Normal)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Hari Kuliah</label>
+                                <select id="edit-day" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 text-slate-800">
+                                    <option value="Hari Ini (Senin)">Hari Ini (Senin)</option>
+                                    <option value="Selasa">Selasa</option>
+                                    <option value="Rabu">Rabu</option>
+                                    <option value="Kamis">Kamis</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Jam Kuliah Baru</label>
+                                <input type="text" id="edit-time" required placeholder="Contoh: 10:30 - 12:10" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Ruangan / Link Online</label>
+                                <input type="text" id="edit-room" required placeholder="Contoh: Lab Komputer 2" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Perubahan / Catatan untuk Mahasiswa <span class="text-rose-500">*</span></label>
+                            <textarea id="edit-reason" rows="2" required placeholder="Contoh: Pindah ke Lab Komputer 2 karena perbaikan AC di R.302" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 bg-gradient-to-r from-blue-900 to-indigo-700 hover:from-blue-800 hover:to-indigo-600 text-white font-semibold text-sm rounded-xl shadow-md shadow-indigo-900/20 flex items-center justify-center gap-2 transition-all cursor-pointer">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Simpan Perubahan & Kirim Notifikasi</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- REAL-TIME NOTIFICATION & ANNOUNCEMENT CENTER -->
+                <div id="notification-center" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center relative">
+                                <i class="fa-solid fa-bullhorn"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Pusat Notifikasi Real-Time</h3>
+                                <p class="text-xs text-slate-500">Riwayat pembaruan jadwal & pengumuman</p>
+                            </div>
+                        </div>
+                        <button onclick="markAllNotificationsRead()" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 hover:underline px-2 py-1 rounded-lg hover:bg-indigo-50 transition-all cursor-pointer">
+                            Tandai Sudah Dibaca
+                        </button>
+                    </div>
+
+                    <div id="notification-list" class="mt-3.5 space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                        <!-- Rendered dynamically via JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <p class="font-medium text-slate-600">Smart Campus — Prototipe Solusi Sistem Informasi Jadwal Kuliah Pintar (Misi 02)</p>
+            <p>Dirancang berdasarkan Analisis Kebutuhan Sistem (System Analyst)</p>
+        </div>
+    </footer>
+
+    <!-- MODAL: Jawaban Pertanyaan Slide 8 -->
+    <div id="slide8-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+            <div class="bg-gradient-to-r from-blue-950 to-indigo-800 px-6 py-4 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-person-chalkboard text-amber-300 text-lg"></i>
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg">Presentasi Spontan — Jawaban Slide 8</h3>
+                        <p class="text-xs text-blue-200">Studi Kasus: Misi 02 - Smart Campus</p>
+                    </div>
+                </div>
+                <button onclick="toggleSlide8Modal(false)" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-sm text-slate-700">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <p class="font-bold text-indigo-900 mb-1">1. Apa masalah yang ditemukan?</p>
+                    <p class="text-slate-600 leading-relaxed">Informasi perubahan jadwal kuliah (perubahan jam, perpindahan ruang kelas, atau pembatalan kelas) tidak tersampaikan secara cepat dan merata kepada mahasiswa, sehingga mahasiswa sering datang ke ruangan yang salah atau terlambat mengetahui kelas dibatalkan.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <p class="font-bold text-indigo-900 mb-1">2. Siapa pengguna sistem (Stakeholder)?</p>
+                    <ul class="list-disc list-inside text-slate-600 space-y-1">
+                        <li><strong>Mahasiswa:</strong> Penerima informasi jadwal dan notifikasi perubahan kuliah.</li>
+                        <li><strong>Dosen:</strong> Pengajar yang mengajukan atau memperbarui status perkuliahan.</li>
+                        <li><strong>Admin Akademik / Staf Prodi:</strong> Pengelola jadwal induk dan validasi ruangan.</li>
+                    </ul>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <p class="font-bold text-indigo-900 mb-1">3. Apa kebutuhan utama pengguna?</p>
+                    <p class="text-slate-600 leading-relaxed">Akses jadwal kuliah yang selalu terbarui (real-time), kepastian status kelas sebelum berangkat ke kampus, peringatan otomatis begitu ada perubahan mendadak, serta kemudahan bagi dosen/admin dalam mengumumkan perubahan tanpa harus menghubungi ketua kelas satu per satu secara manual.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <p class="font-bold text-indigo-900 mb-1">4. Fitur apa yang harus tersedia?</p>
+                    <ul class="list-disc list-inside text-slate-600 space-y-1">
+                        <li>Dashboard jadwal harian & mingguan dengan filter dan pencarian cepat.</li>
+                        <li>Indikator status visual real-time (Terjadwal, Diubah/Pindah Ruangan, Dibatalkan).</li>
+                        <li>Pusat notifikasi & pengumuman otomatis beserta alasan perubahan.</li>
+                        <li>Panel pembaruan jadwal terintegrasi untuk Dosen/Admin dan pengaturan saluran pengingat (WhatsApp/Push/Email) untuk Mahasiswa.</li>
+                    </ul>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <p class="font-bold text-indigo-900 mb-1">5. Bagaimana gambaran aplikasi yang diusulkan?</p>
+                    <p class="text-slate-600 leading-relaxed">Sebuah platform web responsif <strong>"Smart Campus"</strong> berbasis cloud yang mengintegrasikan database jadwal akademik dengan sistem siaran notifikasi otomatis. Ketika dosen atau admin mengubah status jadwal di portal, tampilan jadwal mahasiswa langsung berubah warna dan mengirim peringatan instan secara real-time.</p>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="toggleSlide8Modal(false)" class="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold rounded-xl transition-all cursor-pointer">
+                    Tutup & Kembali ke Aplikasi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // --- 1. INITIAL STATE & DATA (Sesuai Studi Kasus Misi 02) ---
+        let currentRole = 'mahasiswa'; // 'mahasiswa' | 'dosen'
+        let selectedDay = 'Semua';
+
+        let schedules = [
+            {
+                id: 'MK01',
+                code: 'IF101',
+                name: 'Matematika Dasar',
+                lecturer: 'Dr. Hendra Wijaya, M.Si.',
+                day: 'Hari Ini (Senin)',
+                time: '10:00 - 11:40',
+                originalTime: '08:00 - 09:40',
+                room: 'Gedung A - R.204',
+                status: 'DIUBAH', // 'TERJADWAL' | 'DIUBAH' | 'DIBATALKAN'
+                reason: 'Jam kuliah dimundurkan dari 08:00 ke 10:00 karena dosen menghadiri rapat senat pagi.',
+                updatedAt: 'Baru saja (07:15 WIB)'
+            },
+            {
+                id: 'MK02',
+                code: 'IF104',
+                name: 'Pemrograman',
+                lecturer: 'Rina Kartika, S.Kom., M.T.',
+                day: 'Hari Ini (Senin)',
+                time: '10:00 - 12:30',
+                originalTime: '10:00 - 12:30',
+                room: 'Lab Komputer 2',
+                status: 'DIUBAH',
+                reason: 'Pindah dari R.302 ke Lab Komputer 2 karena sedang ada perbaikan unit AC di R.302.',
+                updatedAt: '15 menit lalu'
+            },
+            {
+                id: 'MK03',
+                code: 'SI201',
+                name: 'Sistem Informasi',
+                lecturer: 'Budi Santoso, M.Kom.',
+                day: 'Hari Ini (Senin)',
+                time: '13:00 - 14:40',
+                originalTime: '13:00 - 14:40',
+                room: 'Gedung B - R.401',
+                status: 'TERJADWAL',
+                reason: '',
+                updatedAt: 'Terjadwal sesuai KRS'
+            },
+            {
+                id: 'MK04',
+                code: 'KU102',
+                name: 'Bahasa Inggris',
+                lecturer: 'Sarah Amanda, M.Pd.',
+                day: 'Hari Ini (Senin)',
+                time: '15:00 - 16:40',
+                originalTime: '15:00 - 16:40',
+                room: 'Gedung C - R.105',
+                status: 'TERJADWAL',
+                reason: '',
+                updatedAt: 'Terjadwal sesuai KRS'
+            },
+            {
+                id: 'MK05',
+                code: 'SI205',
+                name: 'Analisis & Perancangan Sistem',
+                lecturer: 'Ir. Dimas Pratama, M.Sc.',
+                day: 'Selasa',
+                time: '08:30 - 11:00',
+                originalTime: '08:30 - 11:00',
+                room: 'Gedung B - R.305',
+                status: 'TERJADWAL',
+                reason: '',
+                updatedAt: 'Terjadwal sesuai KRS'
+            },
+            {
+                id: 'MK06',
+                code: 'IF208',
+                name: 'Basis Data Lanjut',
+                lecturer: 'Nadia Putri, S.T., M.Kom.',
+                day: 'Rabu',
+                time: '13:00 - 15:30',
+                originalTime: '13:00 - 15:30',
+                room: 'Lab Basis Data',
+                status: 'TERJADWAL',
+                reason: '',
+                updatedAt: 'Terjadwal sesuai KRS'
+            }
+        ];
+
+        let notifications = [
+            {
+                id: 'NOTIF-1',
+                courseName: 'Pemrograman',
+                type: 'DIUBAH',
+                message: 'Pindah dari R.302 ke Lab Komputer 2 karena perbaikan AC.',
+                time: '15 menit lalu',
+                unread: true
+            },
+            {
+                id: 'NOTIF-2',
+                courseName: 'Matematika Dasar',
+                type: 'DIUBAH',
+                message: 'Jam dimundurkan ke 10:00 - 11:40 (sebelumnya 08:00) karena rapat senat dosen.',
+                time: '45 menit lalu',
+                unread: true
+            },
+            {
+                id: 'NOTIF-3',
+                courseName: 'Sistem Informasi',
+                type: 'TERJADWAL',
+                message: 'Materi studi kasus System Analyst telah diunggah sebelum kelas pukul 13:00.',
+                time: 'Kemarin',
+                unread: false
+            }
+        ];
+
+        // --- 2. RENDER FUNCTIONS ---
+        function renderSchedules() {
+            const container = document.getElementById('schedule-list');
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('status-filter').value;
+
+            // Update Summary Stats
+            document.getElementById('stat-total').textContent = schedules.length;
+            document.getElementById('stat-normal').textContent = schedules.filter(s => s.status === 'TERJADWAL').length;
+            document.getElementById('stat-changed').textContent = schedules.filter(s => s.status === 'DIUBAH').length;
+            document.getElementById('stat-cancelled').textContent = schedules.filter(s => s.status === 'DIBATALKAN').length;
+
+            // Filter Data
+            const filtered = schedules.filter(item => {
+                const matchDay = selectedDay === 'Semua' || item.day === selectedDay;
+                const matchStatus = statusFilter === 'ALL' || item.status === statusFilter;
+                const matchSearch = 
+                    item.name.toLowerCase().includes(searchQuery) ||
+                    item.lecturer.toLowerCase().includes(searchQuery) ||
+                    item.room.toLowerCase().includes(searchQuery) ||
+                    item.code.toLowerCase().includes(searchQuery);
+                return matchDay && matchStatus && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-8 rounded-2xl border border-slate-200 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-calendar-xmark text-xl"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-800">Tidak ada jadwal yang sesuai</h3>
+                        <p class="text-xs text-slate-500 mt-1">Coba ubah kata kunci pencarian atau filter hari kuliah.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const badgeHTML = getStatusBadge(item.status);
+                const borderAccent = item.status === 'DIUBAH' 
+                    ? 'border-l-4 border-l-amber-500 border-slate-200/90' 
+                    : item.status === 'DIBATALKAN' 
+                        ? 'border-l-4 border-l-rose-500 border-slate-200/90 bg-rose-50/20' 
+                        : 'border-l-4 border-l-emerald-500 border-slate-200/90';
+
+                const reasonAlert = item.reason ? `
+                    <div class="mt-3 p-3 rounded-xl ${item.status === 'DIBATALKAN' ? 'bg-rose-50 border border-rose-200 text-rose-800' : 'bg-amber-50 border border-amber-200 text-amber-900'} text-xs flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-info mt-0.5 shrink-0 ${item.status === 'DIBATALKAN' ? 'text-rose-600' : 'text-amber-600'}"></i>
+                        <div>
+                            <span class="font-bold">Catatan Pembaruan:</span> ${escapeHTML(item.reason)}
+                        </div>
+                    </div>
+                ` : '';
+
+                const editShortcutBtn = currentRole === 'dosen' ? `
+                    <button onclick="quickSelectForEdit('${item.id}')" class="mt-3 sm:mt-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition-all cursor-pointer">
+                        <i class="fa-solid fa-pen"></i> Edit Jadwal Ini
+                    </button>
+                ` : '';
+
+                return `
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border ${borderAccent} shadow-sm hover:shadow-md transition-all">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap mb-1">
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600">${escapeHTML(item.code)}</span>
+                                    <span class="text-xs font-semibold text-indigo-700">${escapeHTML(item.day)}</span>
+                                    ${badgeHTML}
+                                </div>
+                                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 ${item.status === 'DIBATALKAN' ? 'line-through text-slate-500' : ''}">
+                                    ${escapeHTML(item.name)}
+                                </h3>
+                                <p class="text-xs sm:text-sm text-slate-600 font-medium mt-0.5 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-tie text-slate-400"></i>
+                                    <span>${escapeHTML(item.lecturer)}</span>
+                                </p>
+                            </div>
+                            ${editShortcutBtn}
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3.5 pt-3 border-t border-slate-100 text-xs sm:text-sm">
+                            <div class="flex items-center gap-2 text-slate-700 font-semibold">
+                                <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                                    <i class="fa-regular fa-clock"></i>
+                                </div>
+                                <div>
+                                    <span class="block text-[11px] font-normal text-slate-400">Waktu Perkuliahan</span>
+                                    <span>${escapeHTML(item.time)} WIB</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 text-slate-700 font-semibold">
+                                <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                </div>
+                                <div>
+                                    <span class="block text-[11px] font-normal text-slate-400">Lokasi / Ruangan</span>
+                                    <span>${escapeHTML(item.room)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${reasonAlert}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getStatusBadge(status) {
+            if (status === 'TERJADWAL') {
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>TERJADWAL
+                </span>`;
+            } else if (status === 'DIUBAH') {
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-600 animate-ping"></span>DIUBAH / PINDAH
+                </span>`;
+            } else {
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>DIBATALKAN / PENGGANTI
+                </span>`;
+            }
+        }
+
+        function renderNotifications() {
+            const container = document.getElementById('notification-list');
+            const badge = document.getElementById('nav-notif-badge');
+            const unreadCount = notifications.filter(n => n.unread).length;
+
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            if (notifications.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada riwayat notifikasi.</p>`;
+                return;
+            }
+
+            container.innerHTML = notifications.map(notif => {
+                const iconStyle = notif.type === 'DIUBAH' 
+                    ? 'bg-amber-100 text-amber-700 fa-triangle-exclamation' 
+                    : notif.type === 'DIBATALKAN' 
+                        ? 'bg-rose-100 text-rose-700 fa-circle-xmark' 
+                        : 'bg-emerald-100 text-emerald-700 fa-circle-check';
+
+                return `
+                    <div class="p-3.5 rounded-xl border transition-all ${notif.unread ? 'bg-indigo-50/50 border-indigo-200 shadow-xs' : 'bg-slate-50/70 border-slate-200/70'}">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${iconStyle.split(' ').slice(0,2).join(' ')}">
+                                <i class="fa-solid ${iconStyle.split(' ')[2]} text-xs"></i>
+                            </div>
+                            <div class="flex-grow min-w-0">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHTML(notif.courseName)}</span>
+                                    <span class="text-[11px] text-slate-400 shrink-0">${escapeHTML(notif.time)}</span>
+                                </div>
+                                <p class="text-xs text-slate-700 mt-1 leading-relaxed">${escapeHTML(notif.message)}</p>
+                                ${notif.unread ? `<span class="inline-block mt-1.5 text-[10px] font-bold text-indigo-700 uppercase tracking-wider">• Belum dibaca</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 3. ROLE SWITCHER LOGIC ---
+        function switchRole(role) {
+            currentRole = role;
+            const btnMhs = document.getElementById('btn-role-mahasiswa');
+            const btnDosen = document.getElementById('btn-role-dosen');
+            const panelMhs = document.getElementById('panel-mahasiswa');
+            const panelDosen = document.getElementById('panel-dosen');
+
+            const bannerIcon = document.getElementById('role-banner-icon');
+            const bannerBadge = document.getElementById('role-banner-badge');
+            const bannerTitle = document.getElementById('role-banner-title');
+            const bannerDesc = document.getElementById('role-banner-desc');
+
+            if (role === 'mahasiswa') {
+                btnMhs.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-indigo-800 shadow-sm cursor-pointer';
+                btnDosen.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer';
+                
+                panelMhs.classList.remove('hidden');
+                panelDosen.classList.add('hidden');
+
+                bannerIcon.innerHTML = '<i class="fa-solid fa-user-graduate text-amber-300"></i>';
+                bannerBadge.textContent = 'Mode Mahasiswa';
+                bannerTitle.textContent = 'Halo, Andi Pratama (NIM: 2401082014 — Sistem Informasi)';
+                bannerDesc.textContent = 'Pantau jadwal kuliah real-time dan terima peringatan otomatis setiap ada perubahan jam atau ruangan.';
+            } else {
+                btnDosen.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-indigo-700 text-white shadow-sm cursor-pointer';
+                btnMhs.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer';
+
+                panelDosen.classList.remove('hidden');
+                panelMhs.classList.add('hidden');
+
+                bannerIcon.innerHTML = '<i class="fa-solid fa-chalkboard-user text-emerald-300"></i>';
+                bannerBadge.textContent = 'Mode Dosen / Admin Akademik';
+                bannerTitle.textContent = 'Portal Akademik — Rina Kartika, S.Kom., M.T. / Staf Prodi';
+                bannerDesc.textContent = 'Ubah jam, pindahkan ruang kelas, atau batalkan perkuliahan. Sistem otomatis mengirim notifikasi ke mahasiswa.';
+
+                populateCourseDropdown();
+                populateEditForm();
+            }
+
+            renderSchedules();
+        }
+
+        // --- 4. ADMIN / DOSEN SCHEDULE UPDATE LOGIC ---
+        function populateCourseDropdown() {
+            const select = document.getElementById('edit-course-id');
+            select.innerHTML = schedules.map(s => 
+                `<option value="${s.id}">${s.code} - ${s.name} (${s.day})</option>`
+            ).join('');
+        }
+
+        function populateEditForm() {
+            const courseId = document.getElementById('edit-course-id').value;
+            const course = schedules.find(s => s.id === courseId);
+            if (!course) return;
+
+            document.getElementById('edit-status').value = course.status === 'TERJADWAL' ? 'DIUBAH' : course.status;
+            document.getElementById('edit-day').value = course.day;
+            document.getElementById('edit-time').value = course.time;
+            document.getElementById('edit-room').value = course.room;
+            document.getElementById('edit-reason').value = course.reason || '';
+        }
+
+        function quickSelectForEdit(courseId) {
+            if (currentRole !== 'dosen') {
+                switchRole('dosen');
+            }
+            document.getElementById('edit-course-id').value = courseId;
+            populateEditForm();
+            document.getElementById('panel-dosen').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function handleScheduleUpdate(event) {
+            event.preventDefault();
+            const courseId = document.getElementById('edit-course-id').value;
+            const newStatus = document.getElementById('edit-status').value;
+            const newDay = document.getElementById('edit-day').value;
+            const newTime = document.getElementById('edit-time').value.trim();
+            const newRoom = document.getElementById('edit-room').value.trim();
+            const newReason = document.getElementById('edit-reason').value.trim();
+
+            const idx = schedules.findIndex(s => s.id === courseId);
+            if (idx === -1) return;
+
+            const oldCourse = schedules[idx];
+            schedules[idx] = {
+                ...oldCourse,
+                status: newStatus,
+                day: newDay,
+                time: newTime,
+                room: newRoom,
+                reason: newStatus === 'TERJADWAL' ? '' : newReason,
+                updatedAt: 'Baru saja'
+            };
+
+            // Add Real-Time Notification
+            const statusText = newStatus === 'DIUBAH' ? 'Perubahan Jadwal/Ruangan' : newStatus === 'DIBATALKAN' ? 'Kelas Dibatalkan / Pengganti' : 'Jadwal Kembali Normal';
+            const notifMessage = newStatus === 'TERJADWAL' 
+                ? `Jadwal dikonfirmasi normal pada ${newDay}, pukul ${newTime} di ${newRoom}.`
+                : `${statusText}: ${newDay}, pukul ${newTime} (${newRoom}). Alasan: ${newReason}`;
+
+            notifications.unshift({
+                id: 'NOTIF-' + Date.now(),
+                courseName: oldCourse.name,
+                type: newStatus,
+                message: notifMessage,
+                time: 'Baru saja',
+                unread: true
+            });
+
+            renderSchedules();
+            renderNotifications();
+            showToastAlert(oldCourse.name, newStatus, notifMessage);
+        }
+
+        // --- 5. QUICK DEMO SIMULATION & FILTERS ---
+        function triggerQuickDemoUpdate() {
+            // Simulasi perubahan pada mata kuliah "Sistem Informasi"
+            const idx = schedules.findIndex(s => s.id === 'MK03');
+            if (idx !== -1) {
+                const isAlreadyChanged = schedules[idx].status === 'DIUBAH';
+                if (!isAlreadyChanged) {
+                    schedules[idx].status = 'DIUBAH';
+                    schedules[idx].room = 'Aula Utama Lt. 3 (Kuliah Tamu)';
+                    schedules[idx].time = '13:30 - 15:10';
+                    schedules[idx].reason = 'Digabung dengan kelas paralel di Aula Utama Lt. 3 untuk sesi praktisi industri.';
+                    
+                    const msg = 'Pindah dari R.401 ke Aula Utama Lt. 3 & jam digeser ke 13:30 WIB.';
+                    notifications.unshift({
+                        id: 'NOTIF-' + Date.now(),
+                        courseName: 'Sistem Informasi',
+                        type: 'DIUBAH',
+                        message: msg,
+                        time: 'Baru saja',
+                        unread: true
+                    });
+                    showToastAlert('Sistem Informasi', 'DIUBAH', msg);
+                } else {
+                    schedules[idx].status = 'DIBATALKAN';
+                    schedules[idx].reason = 'Dosen berhalangan mendadak, kelas diganti dengan tugas mandiri di LMS.';
+                    const msg = 'Perkuliahan hari ini dibatalkan dan diganti penugasan mandiri di LMS.';
+                    notifications.unshift({
+                        id: 'NOTIF-' + Date.now(),
+                        courseName: 'Sistem Informasi',
+                        type: 'DIBATALKAN',
+                        message: msg,
+                        time: 'Baru saja',
+                        unread: true
+                    });
+                    showToastAlert('Sistem Informasi', 'DIBATALKAN', msg);
+                }
+
+                renderSchedules();
+                renderNotifications();
+                if (currentRole === 'dosen') populateEditForm();
+            }
+        }
+
+        function setDayFilter(day) {
+            selectedDay = day;
+            document.querySelectorAll('.day-tab').forEach(btn => {
+                if (btn.getAttribute('data-day') === day) {
+                    btn.className = 'day-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-700 text-white shadow-sm transition-all cursor-pointer shrink-0';
+                } else {
+                    btn.className = 'day-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer shrink-0';
+                }
+            });
+            renderSchedules();
+        }
+
+        function markAllNotificationsRead() {
+            notifications = notifications.map(n => ({ ...n, unread: false }));
+            renderNotifications();
+            showToastAlert('Pusat Notifikasi', 'TERJADWAL', 'Semua notifikasi telah ditandai sudah dibaca.');
+        }
+
+        function savePreferences() {
+            const wa = document.getElementById('pref-wa').checked;
+            const push = document.getElementById('pref-push').checked;
+            const email = document.getElementById('pref-email').checked;
+            const active = [wa && 'WhatsApp', push && 'Push Alert', email && 'Email'].filter(Boolean).join(', ') || 'Tidak ada';
+            showToastAlert('Preferensi Disimpan', 'TERJADWAL', `Saluran notifikasi aktif: ${active}.`);
+        }
+
+        function scrollToNotifications() {
+            document.getElementById('notification-center').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function toggleSlide8Modal(show) {
+            const modal = document.getElementById('slide8-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // --- 6. TOAST POP-UP ALERT (Replacement for alert()) ---
+        function showToastAlert(title, status, message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colorClass = status === 'DIUBAH' 
+                ? 'border-amber-400 bg-slate-900 text-white' 
+                : status === 'DIBATALKAN' 
+                    ? 'border-rose-500 bg-slate-900 text-white' 
+                    : 'border-emerald-400 bg-slate-900 text-white';
+
+            const badgeBg = status === 'DIUBAH' 
+                ? 'bg-amber-500 text-slate-950' 
+                : status === 'DIBATALKAN' 
+                    ? 'bg-rose-600 text-white' 
+                    : 'bg-emerald-500 text-slate-950';
+
+            toast.className = `pointer-events-auto p-4 rounded-2xl border-l-4 ${colorClass} shadow-2xl animate-slide-in flex items-start gap-3`;
+            toast.innerHTML = `
+                <div class="w-8 h-8 rounded-xl ${badgeBg} flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+                <div class="flex-grow min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Notifikasi Real-Time</span>
+                        <button onclick="this.parentElement.parentElement.parentElement.remove()" class="text-slate-400 hover:text-white text-xs cursor-pointer">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <p class="text-sm font-bold mt-0.5">${escapeHTML(title)}</p>
+                    <p class="text-xs text-slate-300 mt-1 leading-snug">${escapeHTML(message)}</p>
+                </div>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 5500);
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // --- INITIALIZE ON WINDOW LOAD ---
+        window.onload = function() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date-display').textContent = now.toLocaleDateString('id-ID', options);
+            
+            renderSchedules();
+            renderNotifications();
+        };
+    </script>
+</body>
+</html>
